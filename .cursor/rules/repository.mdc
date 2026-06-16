@@ -1,0 +1,25 @@
+---
+description: 多工具仓库开发与维护规范
+alwaysApply: true
+---
+
+# 仓库规则
+
+1. 所有工具必须放在 `tools` 目录
+2. 一个工具对应一个目录
+3. 必须包含 `README.md`
+4. 必须包含 `CHANGELOG.md`
+5. 必须包含 `src/`
+6. 必须包含 `tests/`
+7. 必须包含 `examples/`
+8. 禁止跨工具依赖
+9. 创建或修改工具后，运行 `python scripts/generate_tools_index.py` 自动更新 `tools/README.md`
+
+## 工具分类
+
+当工具数量超过 10 个时，按分类管理：`browser/`、`github/`、`ai/`、`crawler/`、`automation/`、`data/`、`misc/`
+
+## 发布
+
+- 版本：语义化版本（主版本.次版本.修订版本）
+- Tag：`tool-<工具名>-v<版本号>`

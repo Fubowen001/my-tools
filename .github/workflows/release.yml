@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "tool-*-v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse tag
+        id: tag
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if [[ ! "$TAG" =~ ^tool-(.+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Invalid tag format. Expected: tool-<name>-v<semver>"
+            exit 1
+          fi
+
+          TOOL_NAME="${BASH_REMATCH[1]}"
+          VERSION="${BASH_REMATCH[2]}"
+          echo "tool_name=$TOOL_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Locate tool directory
+        id: locate
+        run: |
+          TOOL_NAME="${{ steps.tag.outputs.tool_name }}"
+          FOUND=""
+
+          for dir in tools/"$TOOL_NAME" tools/*/"$TOOL_NAME"; do
+            if [[ -d "$dir" && -f "$dir/README.md" ]]; then
+              FOUND="$dir"
+              break
+            fi
+          done
+
+          if [[ -z "$FOUND" ]]; then
+            echo "Tool directory not found for: $TOOL_NAME"
+            exit 1
+          fi
+
+          echo "tool_dir=$FOUND" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "${{ steps.tag.outputs.tool_name }} v${{ steps.tag.outputs.version }}"
+          body: |
+            Release **${{ steps.tag.outputs.tool_name }}** v${{ steps.tag.outputs.version }}
+
+            Tool directory: `${{ steps.locate.outputs.tool_dir }}`
+
+            See [CHANGELOG](${{ steps.locate.outputs.tool_dir }}/CHANGELOG.md) for details.
+          files: |
+            ${{ steps.locate.outputs.tool_dir }}/src/**/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
